@@ -1,7 +1,20 @@
-from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Float, DateTime, ForeignKey, Date, Time
 from sqlalchemy.orm import relationship
 from datetime import datetime
 from database import Base
+
+
+class Organizacao(Base):
+    __tablename__ = "organizacoes"
+
+    id = Column(Integer, primary_key=True, index=True)
+    nome = Column(String, nullable=False)
+    descricao = Column(String, nullable=True)
+    email_contato = Column(String, nullable=False)
+    telefone = Column(String, nullable=True)
+    identificacao_institucional = Column(String, unique=True, nullable=False)
+
+    oportunidades = relationship("Oportunidade", back_populates="organizacao")
 
 
 class Voluntario(Base):
@@ -21,9 +34,16 @@ class Oportunidade(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     titulo = Column(String, nullable=False)
+    descricao = Column(String, nullable=True)
+    tipo_atividade = Column(String, nullable=False)
+    local = Column(String, nullable=True)
+    data_atividade = Column(Date, nullable=True)
+    horario = Column(Time, nullable=True)
     vagas_totais = Column(Integer, nullable=False)
     status = Column(String, default="ABERTA", nullable=False)
+    organizacao_id = Column(Integer, ForeignKey("organizacoes.id"), nullable=False)
 
+    organizacao = relationship("Organizacao", back_populates="oportunidades")
     inscricoes = relationship("Inscricao", back_populates="oportunidade")
 
 
