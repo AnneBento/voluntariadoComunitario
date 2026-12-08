@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voluntariado Comunitário - Módulo Crislaynne</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { background: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+    header { background: #1e3a8a; color: white; padding: 18px 24px; border-radius: 8px; margin-bottom: 20px; }
+    header h1 { margin: 0; font-size: 1.4rem; }
+    header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+    .tab-btn { padding: 10px 18px; border: none; border-radius: 6px; background: #dce3f0; color: #1e3a8a; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: #1e3a8a; color: white; }
+    .section { display: none; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+    .section.active { display: block; }
+    .grid-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    input, select { width: 100%; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; }
+    button.primary { background: #16a34a; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; }
+    button.primary:hover { background: #15803d; }
+    button.warning { background: #d97706; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+    button.danger { background: #dc2626; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+    button.info { background: #2563eb; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 0.92rem; }
+    th, td { border-bottom: 1px solid #e2e8f0; padding: 10px; text-align: left; }
+    th { background: #f8fafc; color: #475569; }
+    .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 15px; display: none; font-weight: 500; }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: 600; background: #e2e8f0; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Plataforma de Voluntariado Comunitário</h1>
+  <p>Interface Individual — Crislaynne (Voluntários, Inscrições, Vagas e Participações)</p>
+</header>
+
+<div id="alerta" class="msg"></div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="abrirAba('voluntarios', this)">1. Voluntários (CRUD)</button>
+  <button class="tab-btn" onclick="abrirAba('inscricoes', this)">2. Inscrições & Vagas</button>
+  <button class="tab-btn" onclick="abrirAba('participacoes', this)">3. Participações & Histórico</button>
+</div>
+
+<!-- ABA 1: VOLUNTÁRIOS -->
+<div id="voluntarios" class="section active">
+  <h2 id="titulo-form-vol">Cadastrar Novo Voluntário</h2>
+  <form id="form-voluntario" onsubmit="salvarVoluntario(event)">
+    <input type="hidden" id="vol-id" />
+    <div class="grid-form">
+      <input type="text" id="vol-nome" placeholder="Nome completo *" required />
+      <input type="email" id="vol-email" placeholder="E-mail *" required />
+      <input type="text" id="vol-telefone" placeholder="Telefone (ex: 88999999999)" />
+      <input type="password" id="vol-senha" placeholder="Senha *" required />
+    </div>
+    <button type="submit" class="primary" id="btn-salvar-vol">Cadastrar Voluntário</button>
+    <button type="button" onclick="limparFormVoluntario()" style="padding:10px; border-radius:6px; border:1px solid #ccc; cursor:pointer;">Limpar</button>
+  </form>
+
+  <h3>Voluntários Cadastrados</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Nome Completo</th>
+        <th>E-mail</th>
+        <th>Telefone</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody id="tabela-voluntarios"></tbody>
+  </table>
+</div>
+
+<!-- ABA 2: INSCRIÇÕES E VAGAS -->
+<div id="inscricoes" class="section">
+  <h2>Nova Inscrição em Oportunidade</h2>
+  <form onsubmit="criarInscricao(event)">
+    <div class="grid-form">
+      <select id="insc-voluntario" required>
+        <option value="">Selecione o Voluntário...</option>
+      </select>
+      <select id="insc-oportunidade" onchange="consultarVagas()" required>
+        <option value="">Selecione a Oportunidade...</option>
+      </select>
+    </div>
+    <p id="info-vagas" style="font-weight:600; color:#1e3a8a;"></p>
+    <button type="submit" class="primary">Confirmar Inscrição</button>
+  </form>
+
+  <h3 style="margin-top:24px;">Inscritos na Oportunidade Selecionada</h3>
+  <table>
+    <thead>
+      <tr>
+        <th>ID Inscrição</th>
+        <th>ID Voluntário</th>
+        <th>Data</th>
+        <th>Status</th>
+        <th>Ações</th>
+      </tr>
+    </thead>
+    <tbody id="tabela-inscricoes"></tbody>
+  </table>
+</div>
+
+<!-- ABA 3: PARTICIPAÇÕES -->
+<div id="participacoes" class="section">
+  <h2>Registrar Participação / Conclusão</h2>
+  <form onsubmit="registrarParticipacao(event)">
+    <div class="grid-form">
+      <input type="number" id="part-inscricao-id" placeholder="ID da Inscrição *" required />
+      <select id="part-status">
+        <option value="CONCLUIDA">CONCLUIDA</option>
+        <option value="PENDENTE">PENDENTE</option>
+      </select>
+      <input type="number" step="0.5" id="part-horas" placeholder="Horas realizadas (ex: 4.0)" value="4.0" required />
+    </div>
+    <button type="submit" class="primary">Registrar Participação</button>
+  </form>
+
+  <h3 style="margin-top:24px;">Consultar Histórico por Voluntário</h3>
+  <div class="grid-form">
+    <select id="hist-voluntario" onchange="carregarHistorico()">
+      <option value="">Escolha um voluntário para ver o histórico...</option>
+    </select>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>ID Participação</th>
+        <th>Oportunidade</th>
+        <th>Data Atividade</th>
+        <th>Status</th>
+        <th>Horas Realizadas</th>
+      </tr>
+    </thead>
+    <tbody id="tabela-historico"></tbody>
+  </table>
+</div>
+
+<script>
+  const API = "http://127.0.0.1:8000";
+
+  function mostrarAlerta(texto, tipo = "ok") {
+    const el = document.getElementById("alerta");
+    el.textContent = texto;
+    el.className = "msg " + tipo;
+    setTimeout(() => { el.className = "msg"; }, 5000);
+  }
+
+  function abrirAba(id, btn) {
+    document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+    btn.classList.add("active");
+    if (id === "voluntarios") carregarVoluntarios();
+    if (id === "inscricoes") { carregarSelects(); }
+    if (id === "participacoes") { carregarSelects(); }
+  }
+
+  // --- VOLUNTÁRIOS ---
+  async function carregarVoluntarios() {
+    try {
+      const res = await fetch(`${API}/voluntarios/`);
+      const lista = await res.json();
+      const tbody = document.getElementById("tabela-voluntarios");
+      tbody.innerHTML = "";
+      lista.forEach(v => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${v.id}</td>
+            <td>${v.nome_completo}</td>
+            <td>${v.email}</td>
+            <td>${v.telefone || "-"}</td>
+            <td>
+              <button class="warning" onclick='prepararEdicao(${JSON.stringify(v)})'>Editar</button>
+              <button class="danger" onclick="excluirVoluntario(${v.id})">Excluir</button>
+            </td>
+          </tr>`;
+      });
+    } catch (e) {
+      mostrarAlerta("Erro ao conectar na API. Verifique se o uvicorn está rodando.", "err");
+    }
+  }
+
+  function prepararEdicao(v) {
+    document.getElementById("vol-id").value = v.id;
+    document.getElementById("vol-nome").value = v.nome_completo;
+    document.getElementById("vol-email").value = v.email;
+    document.getElementById("vol-telefone").value = v.telefone || "";
+    document.getElementById("vol-senha").required = false;
+    document.getElementById("titulo-form-vol").textContent = `Editando Voluntário #${v.id}`;
+    document.getElementById("btn-salvar-vol").textContent = "Salvar Alterações";
+  }
+
+  function limparFormVoluntario() {
+    document.getElementById("form-voluntario").reset();
+    document.getElementById("vol-id").value = "";
+    document.getElementById("vol-senha").required = true;
+    document.getElementById("titulo-form-vol").textContent = "Cadastrar Novo Voluntário";
+    document.getElementById("btn-salvar-vol").textContent = "Cadastrar Voluntário";
+  }
+
+  async function salvarVoluntario(e) {
+    e.preventDefault();
+    const id = document.getElementById("vol-id").value;
+    const payload = {
+      nome_completo: document.getElementById("vol-nome").value,
+      email: document.getElementById("vol-email").value,
+      telefone: document.getElementById("vol-telefone").value || null,
+    };
+    const senha = document.getElementById("vol-senha").value;
+    if (senha) payload.senha = senha;
+
+    const url = id ? `${API}/voluntarios/${id}` : `${API}/voluntarios/`;
+    const method = id ? "PUT" : "POST";
+
+    const res = await fetch(url, {
+      method,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.detail || "Erro ao salvar voluntário", "err");
+
+    mostrarAlerta(id ? "Voluntário atualizado com sucesso!" : "Voluntário cadastrado com sucesso!");
+    limparFormVoluntario();
+    carregarVoluntarios();
+  }
+
+  async function excluirVoluntario(id) {
+    if (!confirm(`Deseja realmente excluir o voluntário #${id}?`)) return;
+    const res = await fetch(`${API}/voluntarios/${id}`, { method: "DELETE" });
+    if (!res.ok) {
+      const data = await res.json();
+      return mostrarAlerta(data.detail || "Não foi possível excluir.", "err");
+    }
+    mostrarAlerta("Voluntário excluído!");
+    carregarVoluntarios();
+  }
+
+  // --- SELECTS AUXILIARES ---
+  async function carregarSelects() {
+    const [resVol, resOp] = await Promise.all([
+      fetch(`${API}/voluntarios/`),
+      fetch(`${API}/oportunidades/`)
+    ]);
+    const vols = await resVol.json();
+    const ops = resOp.ok ? await resOp.json() : [];
+
+    const selVol = document.getElementById("insc-voluntario");
+    const selHist = document.getElementById("hist-voluntario");
+    selVol.innerHTML = '<option value="">Selecione o Voluntário...</option>';
+    selHist.innerHTML = '<option value="">Escolha um voluntário para ver o histórico...</option>';
+    vols.forEach(v => {
+      selVol.innerHTML += `<option value="${v.id}">${v.id} - ${v.nome_completo}</option>`;
+      selHist.innerHTML += `<option value="${v.id}">${v.id} - ${v.nome_completo}</option>`;
+    });
+
+    const selOp = document.getElementById("insc-oportunidade");
+    selOp.innerHTML = '<option value="">Selecione a Oportunidade...</option>';
+    ops.forEach(o => {
+      selOp.innerHTML += `<option value="${o.id}">${o.id} - ${o.titulo} (${o.status})</option>`;
+    });
+  }
+
+  // --- INSCRIÇÕES E VAGAS ---
+  async function consultarVagas() {
+    const opId = document.getElementById("insc-oportunidade").value;
+    if (!opId) return;
+    const resVagas = await fetch(`${API}/oportunidades/${opId}/vagas`);
+    if (resVagas.ok) {
+      const v = await resVagas.json();
+      document.getElementById("info-vagas").textContent =
+        `Status: ${v.status} | Vagas Totais: ${v.vagas_totais} | Disponíveis: ${v.vagas_disponiveis}`;
+    }
+    carregarInscritos(opId);
+  }
+
+  async function carregarInscritos(opId) {
+    const res = await fetch(`${API}/oportunidades/${opId}/inscritos`);
+    const tbody = document.getElementById("tabela-inscricoes");
+    tbody.innerHTML = "";
+    if (!res.ok) return;
+    const lista = await res.json();
+    lista.forEach(i => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${i.id}</td>
+          <td>${i.voluntario_id}</td>
+          <td>${new Date(i.data_inscricao).toLocaleString("pt-BR")}</td>
+          <td><span class="badge">${i.status}</span></td>
+          <td>
+            <button class="info" onclick="alterarStatusInscricao(${i.id}, 'APROVADA')">Aprovar</button>
+            <button class="danger" onclick="cancelarInscricao(${i.id})">Cancelar</button>
+          </td>
+        </tr>`;
+    });
+  }
+
+  async function criarInscricao(e) {
+    e.preventDefault();
+    const payload = {
+      voluntario_id: Number(document.getElementById("insc-voluntario").value),
+      oportunidade_id: Number(document.getElementById("insc-oportunidade").value)
+    };
+    const res = await fetch(`${API}/inscricoes/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.detail || "Erro ao inscrever", "err");
+    mostrarAlerta("Inscrição realizada com sucesso!");
+    consultarVagas();
+  }
+
+  async function alterarStatusInscricao(id, status) {
+    const res = await fetch(`${API}/inscricoes/${id}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status })
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.detail || "Erro ao atualizar status", "err");
+    mostrarAlerta(`Status alterado para ${status}!`);
+    consultarVagas();
+  }
+
+  async function cancelarInscricao(id) {
+    const res = await fetch(`${API}/inscricoes/${id}/cancelar`, { method: "PATCH" });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.detail || "Erro ao cancelar", "err");
+    mostrarAlerta("Inscrição cancelada (exclusão lógica) e vaga liberada!");
+    consultarVagas();
+  }
+
+  // --- PARTICIPAÇÕES ---
+  async function registrarParticipacao(e) {
+    e.preventDefault();
+    const payload = {
+      inscricao_id: Number(document.getElementById("part-inscricao-id").value),
+      status: document.getElementById("part-status").value,
+      horas_realizadas: Number(document.getElementById("part-horas").value)
+    };
+    const res = await fetch(`${API}/participacoes/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return mostrarAlerta(data.detail || "Erro ao registrar participação", "err");
+    mostrarAlerta("Participação registrada com sucesso!");
+    carregarHistorico();
+  }
+
+  async function carregarHistorico() {
+    const volId = document.getElementById("hist-voluntario").value;
+    const tbody = document.getElementById("tabela-historico");
+    tbody.innerHTML = "";
+    if (!volId) return;
+    const res = await fetch(`${API}/voluntarios/${volId}/participacoes`);
+    if (!res.ok) return;
+    const lista = await res.json();
+    lista.forEach(p => {
+      tbody.innerHTML += `
+        <tr>
+          <td>${p.id}</td>
+          <td>${p.oportunidade_titulo || "Oportunidade #" + p.inscricao_id}</td>
+          <td>${new Date(p.data_atividade).toLocaleString("pt-BR")}</td>
+          <td><span class="badge">${p.status}</span></td>
+          <td>${p.horas_realizadas}h</td>
+        </tr>`;
+    });
+  }
+
+  carregarVoluntarios();
+</script>
+
+</body>
+</html>
