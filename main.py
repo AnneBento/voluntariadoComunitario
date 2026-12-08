@@ -6,10 +6,12 @@ import hashlib
 import models
 import schemas
 from database import engine, get_db
+from routers import busca
 
 models.Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="API Voluntariado Comunitário")
+app.include_router(busca.router)
 
 
 def hash_senha(senha: str) -> str:
