@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voluntariado Comunitário — Organizações e Oportunidades</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1050px;
+      margin: 24px auto;
+      padding: 0 16px;
+      background: #f5f6f8;
+      color: #222;
+    }
+    h1, h2 { margin-bottom: 10px; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 800px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: #fff;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    input, textarea, select {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 8px;
+      margin-top: 4px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+    }
+    .row-btns {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      background: #1d4ed8;
+      color: #fff;
+      font-weight: bold;
+    }
+    button.secondary { background: #4b5563; }
+    button.warn { background: #d97706; }
+    button.danger { background: #dc2626; }
+    .item {
+      border: 1px solid #e5e7eb;
+      border-radius: 6px;
+      padding: 10px;
+      margin-top: 10px;
+      background: #fafafa;
+    }
+    .msg {
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 16px;
+      font-weight: bold;
+      display: none;
+    }
+    .msg.ok { display: block; background: #dcfce7; color: #166534; }
+    .msg.err { display: block; background: #fee2e2; color: #991b1b; }
+  </style>
+</head>
+<body>
+  <h1>Voluntariado Comunitário — Interface (Organizações e Oportunidades)</h1>
+  <div id="mensagem" class="msg"></div>
+
+  <div class="grid">
+    <!-- ORGANIZAÇÕES -->
+    <div class="card">
+      <h2>Organizações</h2>
+      <form id="form-org">
+        <input type="hidden" id="org-id" />
+        <label>Nome da Organização *</label>
+        <input type="text" id="org-nome" required />
+
+        <label>Identificação Institucional (CNPJ / Registro) *</label>
+        <input type="text" id="org-identificacao" required />
+
+        <label>E-mail de Contato *</label>
+        <input type="email" id="org-email" required />
+
+        <label>Telefone</label>
+        <input type="text" id="org-telefone" />
+
+        <label>Descrição</label>
+        <textarea id="org-descricao" rows="2"></textarea>
+
+        <div class="row-btns">
+          <button type="submit">Salvar Organização</button>
+          <button type="button" class="secondary" onclick="limparOrg()">Limpar</button>
+          <button type="button" class="secondary" onclick="carregarOrganizacoes()">Atualizar Lista</button>
+        </div>
+      </form>
+
+      <div id="lista-org"></div>
+    </div>
+
+    <!-- OPORTUNIDADES -->
+    <div class="card">
+      <h2>Oportunidades</h2>
+      <form id="form-op">
+        <input type="hidden" id="op-id" />
+        <label>ID da Organização Responsável *</label>
+        <input type="number" id="op-org-id" min="1" required />
+
+        <label>Título *</label>
+        <input type="text" id="op-titulo" required />
+
+        <label>Tipo de Atividade *</label>
+        <input type="text" id="op-tipo" required />
+
+        <label>Local</label>
+        <input type="text" id="op-local" />
+
+        <label>Data da Atividade</label>
+        <input type="date" id="op-data" />
+
+        <label>Horário</label>
+        <input type="time" id="op-horario" />
+
+        <label>Vagas Totais *</label>
+        <input type="number" id="op-vagas" min="1" required />
+
+        <label>Status</label>
+        <select id="op-status">
+          <option value="ABERTA">ABERTA</option>
+          <option value="ENCERRADA">ENCERRADA</option>
+        </select>
+
+        <label>Descrição</label>
+        <textarea id="op-descricao" rows="2"></textarea>
+
+        <div class="row-btns">
+          <button type="submit">Salvar Oportunidade</button>
+          <button type="button" class="secondary" onclick="limparOp()">Limpar</button>
+          <button type="button" class="secondary" onclick="carregarOportunidades()">Atualizar Lista</button>
+        </div>
+      </form>
+
+      <div id="lista-op"></div>
+    </div>
+  </div>
+
+<script>
+    const API = "http://127.0.0.1:8000";
+
+    function mostrarMsg(texto, erro = false) {
+      const el = document.getElementById("mensagem");
+      el.textContent = texto;
+      el.className = "msg " + (erro ? "err" : "ok");
+    }
+
+    function formatarDetalheErro(corpo, fallback) {
+      const detail = corpo?.detail;
+      if (!detail) return corpo?.mensagem || fallback;
+      if (typeof detail === "string") return detail;
+      if (Array.isArray(detail)) {
+        return detail
+          .map((item) => {
+            const campo = Array.isArray(item.loc) ? item.loc.slice(1).join(".") : "";
+            return campo ? `${campo}: ${item.msg}` : (item.msg || JSON.stringify(item));
+          })
+          .join(" | ");
+      }
+      return JSON.stringify(detail);
+    }
+
+    async function carregarOrganizacoes() {
+      try {
+        const res = await fetch(`${API}/organizacoes/`);
+        const dados = await res.json();
+        const container = document.getElementById("lista-org");
+        container.innerHTML = "";
+        dados.forEach((org) => {
+          const div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = `
+            <strong>#${org.id} — ${org.nome}</strong><br />
+            <span>ID Institucional: ${org.identificacao_institucional || "-"}</span><br />
+            <span>E-mail: ${org.email_contato || "-"} | Tel: ${org.telefone || "-"}</span><br />
+            <span>${org.descricao || ""}</span>
+            <div class="row-btns">
+              <button type="button" class="warn" onclick='editarOrg(${JSON.stringify(org)})'>Editar</button>
+              <button type="button" class="danger" onclick="excluirOrg(${org.id})">Excluir</button>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        mostrarMsg("Erro ao carregar organizações. Verifique se a API está rodando.", true);
+      }
+    }
+
+    function editarOrg(org) {
+      document.getElementById("org-id").value = org.id;
+      document.getElementById("org-nome").value = org.nome || "";
+      document.getElementById("org-identificacao").value = org.identificacao_institucional || "";
+      document.getElementById("org-email").value = org.email_contato || "";
+      document.getElementById("org-telefone").value = org.telefone || "";
+      document.getElementById("org-descricao").value = org.descricao || "";
+    }
+
+    function limparOrg() {
+      document.getElementById("form-org").reset();
+      document.getElementById("org-id").value = "";
+    }
+
+    document.getElementById("form-org").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("org-id").value;
+      const payload = {
+        nome: document.getElementById("org-nome").value,
+        identificacao_institucional: document.getElementById("org-identificacao").value,
+        email_contato: document.getElementById("org-email").value,
+        telefone: document.getElementById("org-telefone").value || null,
+        descricao: document.getElementById("org-descricao").value || null
+      };
+
+      const url = id ? `${API}/organizacoes/${id}` : `${API}/organizacoes/`;
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const corpo = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        mostrarMsg(formatarDetalheErro(corpo, "Erro ao salvar organização."), true);
+        return;
+      }
+      mostrarMsg(id ? "Organização atualizada com sucesso!" : "Organização criada com sucesso!");
+      limparOrg();
+      carregarOrganizacoes();
+    });
+
+    async function excluirOrg(id) {
+      const res = await fetch(`${API}/organizacoes/${id}`, { method: "DELETE" });
+      const corpo = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        mostrarMsg(formatarDetalheErro(corpo, "Não foi possível excluir a organização."), true);
+        return;
+      }
+      mostrarMsg("Organização removida com sucesso!");
+      carregarOrganizacoes();
+    }
+
+    async function carregarOportunidades() {
+      try {
+        const res = await fetch(`${API}/oportunidades/`);
+        const dados = await res.json();
+        const container = document.getElementById("lista-op");
+        container.innerHTML = "";
+        dados.forEach((op) => {
+          const div = document.createElement("div");
+          div.className = "item";
+          div.innerHTML = `
+            <strong>#${op.id} — ${op.titulo}</strong> [${op.status || "ABERTA"}]<br />
+            <span>Org ID: ${op.organizacao_id} | Tipo: ${op.tipo_atividade || "-"} | Vagas: ${op.vagas_totais}</span><br />
+            <span>Local: ${op.local || "-"} | Data: ${op.data_atividade || "-"} ${op.horario || ""}</span><br />
+            <span>${op.descricao || ""}</span>
+            <div class="row-btns">
+              <button type="button" class="warn" onclick='editarOp(${JSON.stringify(op)})'>Editar</button>
+              <button type="button" class="danger" onclick="encerrarOp(${op.id})">Encerrar / Excluir</button>
+            </div>
+          `;
+          container.appendChild(div);
+        });
+      } catch (e) {
+        mostrarMsg("Erro ao carregar oportunidades. Verifique se a API está rodando.", true);
+      }
+    }
+
+    function editarOp(op) {
+      document.getElementById("op-id").value = op.id;
+      document.getElementById("op-org-id").value = op.organizacao_id;
+      document.getElementById("op-titulo").value = op.titulo || "";
+      document.getElementById("op-tipo").value = op.tipo_atividade || "";
+      document.getElementById("op-local").value = op.local || "";
+      document.getElementById("op-data").value = op.data_atividade || "";
+      document.getElementById("op-horario").value = op.horario ? String(op.horario).slice(0, 5) : "";
+      document.getElementById("op-vagas").value = op.vagas_totais;
+      document.getElementById("op-status").value = op.status || "ABERTA";
+      document.getElementById("op-descricao").value = op.descricao || "";
+    }
+
+    function limparOp() {
+      document.getElementById("form-op").reset();
+      document.getElementById("op-id").value = "";
+    }
+
+    document.getElementById("form-op").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("op-id").value;
+      const horarioRaw = document.getElementById("op-horario").value;
+      const horarioFormatado = horarioRaw
+        ? (horarioRaw.length === 5 ? `${horarioRaw}:00` : horarioRaw)
+        : null;
+
+      const payload = {
+        organizacao_id: Number(document.getElementById("op-org-id").value),
+        titulo: document.getElementById("op-titulo").value,
+        tipo_atividade: document.getElementById("op-tipo").value,
+        local: document.getElementById("op-local").value || null,
+        data_atividade: document.getElementById("op-data").value || null,
+        horario: horarioFormatado,
+        vagas_totais: Number(document.getElementById("op-vagas").value),
+        status: document.getElementById("op-status").value,
+        descricao: document.getElementById("op-descricao").value || null
+      };
+
+      const url = id ? `${API}/oportunidades/${id}` : `${API}/oportunidades/`;
+      const method = id ? "PUT" : "POST";
+
+      const res = await fetch(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const corpo = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        mostrarMsg(formatarDetalheErro(corpo, "Erro ao salvar oportunidade."), true);
+        return;
+      }
+      mostrarMsg(id ? "Oportunidade atualizada com sucesso!" : "Oportunidade criada com sucesso!");
+      limparOp();
+      carregarOportunidades();
+    });
+
+    async function encerrarOp(id) {
+      const patchRes = await fetch(`${API}/oportunidades/${id}/encerrar`, { method: "PATCH" });
+      if (patchRes.ok) {
+        mostrarMsg("Oportunidade encerrada com sucesso!");
+        carregarOportunidades();
+        return;
+      }
+      const delRes = await fetch(`${API}/oportunidades/${id}`, { method: "DELETE" });
+      const corpo = await delRes.json().catch(() => ({}));
+      if (!delRes.ok) {
+        mostrarMsg(formatarDetalheErro(corpo, "Não foi possível encerrar/excluir a oportunidade."), true);
+        return;
+      }
+      mostrarMsg("Oportunidade encerrada/removida com sucesso!");
+      carregarOportunidades();
+    }
+
+    carregarOrganizacoes();
+    carregarOportunidades();
+  </script>
+</body>
+</html>

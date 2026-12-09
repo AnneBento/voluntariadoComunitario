@@ -58,7 +58,7 @@ def criar_organizacao(organizacao: schemas.OrganizacaoCreate, db: Session = Depe
         descricao=organizacao.descricao,
         email_contato=organizacao.email_contato,
         telefone=organizacao.telefone,
-        identificacao_institucional=identificador_limpo
+        identificacao_institucional=identificador_limpo,
     )
     db.add(nova_organizacao)
     db.commit()
@@ -141,6 +141,7 @@ def remover_organizacao(organizacao_id: int, db: Session = Depends(get_db)):
 def criar_oportunidade(oportunidade: schemas.OportunidadeCreate, db: Session = Depends(get_db)):
     titulo_limpo = oportunidade.titulo.strip()
     tipo_limpo = oportunidade.tipo_atividade.strip()
+    descricao_limpa = (oportunidade.descricao or "").strip() or "Atividade voluntária comunitária."
 
     if not titulo_limpo:
         raise HTTPException(status_code=400, detail="O título da oportunidade é obrigatório.")
